@@ -1,0 +1,19 @@
+﻿# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Frontend dependencies and generated output
+**/node_modules/
+**/dist/
+**/build/
+
+# Local browser profiles and temporary render script
+/_chrome_*/
+/_render_system_design.py

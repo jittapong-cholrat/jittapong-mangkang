@@ -1,0 +1,12 @@
+[project]
+name = "charoensap-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]>=0.115.0",
+    "pymysql>=1.1.1",
+    "sqlalchemy>=2.0.0",
+]
+
+[tool.uv]
+package = false

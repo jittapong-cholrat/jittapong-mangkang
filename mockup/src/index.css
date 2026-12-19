@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  --font-display: "Cormorant Garamond", "Noto Sans Thai", serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root,
+.dark {
+  --radius: 0.75rem;
+  --background: #050506;
+  --foreground: #f5efe0;
+  --card: #0b0b0d;
+  --card-foreground: #f5efe0;
+  --popover: #0f0f12;
+  --popover-foreground: #f5efe0;
+  --primary: #d4af37;
+  --primary-foreground: #090806;
+  --secondary: #141417;
+  --secondary-foreground: #e6dcc3;
+  --muted: #17171b;
+  --muted-foreground: #969083;
+  --accent: #1c1912;
+  --accent-foreground: #f3dc97;
+  --destructive: #dc2626;
+  --destructive-foreground: #fef2f2;
+  --border: rgba(212, 175, 55, 0.18);
+  --input: rgba(212, 175, 55, 0.22);
+  --ring: #d4af37;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #050506;
+  }
+}
+
+/* Luxury Metallic Gold Gradient Utilities */
+.gold-gradient-text {
+  background: linear-gradient(
+    135deg,
+    #b6892d 0%,
+    #f6e29c 26%,
+    #d4af37 50%,
+    #fff1b8 76%,
+    #9f731c 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-gradient-bg {
+  background: linear-gradient(
+    135deg,
+    #aa7c21 0%,
+    #e8cb73 25%,
+    #d4af37 50%,
+    #f7e49e 75%,
+    #9c6f19 100%
+  );
+  background-size: 200% 200%;
+  background-position: 0% 50%;
+  transition: background-position 0.45s ease, box-shadow 0.3s ease, transform 0.15s ease;
+}
+
+.gold-gradient-bg:hover:not(:disabled) {
+  background-position: 100% 50%;
+  box-shadow: 0 8px 28px -6px rgba(212, 175, 55, 0.42);
+}
+
+.gold-border-gradient {
+  position: relative;
+  background: linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(8, 8, 10, 0.99) 100%);
+}
+
+.gold-border-gradient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    rgba(246, 226, 156, 0.5) 0%,
+    rgba(212, 175, 55, 0.16) 35%,
+    rgba(40, 35, 22, 0.35) 70%,
+    rgba(212, 175, 55, 0.32) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.stationery-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(212, 175, 55, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 175, 55, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+input[type="date"],
+input[type="month"] {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: brightness(0) invert(0.85);
+  cursor: pointer;
+}
