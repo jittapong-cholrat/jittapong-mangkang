@@ -22,9 +22,13 @@ export type ActiveTabId =
   | "home"
   | "reports-sales"
   | "reports-movement"
+  | "reports-dashboard"
+  | "reports-export"
   | "products"
   | "products-damaged"
   | "products-purchasing"
+  | "products-stock-count"
+  | "products-claims"
   | "customers"
   | "documents-quotation"
   | "documents-tax-invoice"
@@ -65,6 +69,12 @@ export const MENU_ITEMS: MenuItem[] = [
     roles: ["admin", "account", "sale", "stock"],
     submenus: [
       {
+        id: "reports-dashboard",
+        label: "แดชบอร์ดธุรกิจ",
+        path: "/reports/dashboard",
+        roles: ["admin", "account"],
+      },
+      {
         id: "reports-sales",
         label: "รายงานยอดขาย",
         path: "/reports/sales",
@@ -75,6 +85,12 @@ export const MENU_ITEMS: MenuItem[] = [
         label: "รายงาน Movement",
         path: "/reports/movement",
         roles: ["admin", "stock"],
+      },
+      {
+        id: "reports-export",
+        label: "ส่งออกรายงานธุรกิจ",
+        path: "/reports/export",
+        roles: ["admin", "account", "sale", "stock"],
       },
     ],
   },
@@ -94,6 +110,18 @@ export const MENU_ITEMS: MenuItem[] = [
         id: "products-damaged",
         label: "ตรวจสอบของชำรุด",
         path: "/products/damaged",
+        roles: ["admin", "stock"],
+      },
+      {
+        id: "products-stock-count",
+        label: "ตรวจนับและปรับยอด",
+        path: "/products/stock-count",
+        roles: ["admin", "stock"],
+      },
+      {
+        id: "products-claims",
+        label: "ติดตามการเคลมสินค้า",
+        path: "/products/claims",
         roles: ["admin", "stock"],
       },
       {
@@ -160,11 +188,15 @@ const PATH_TO_TAB: Record<string, ActiveTabId> = {
   "/reports": "reports-sales",
   "/reports/sales": "reports-sales",
   "/reports/movement": "reports-movement",
+  "/reports/dashboard": "reports-dashboard",
+  "/reports/export": "reports-export",
   "/products": "products",
   "/products/list": "products",
   "/products/categories": "products",
   "/products/stock": "products",
   "/products/damaged": "products-damaged",
+  "/products/stock-count": "products-stock-count",
+  "/products/claims": "products-claims",
   "/products/purchasing": "products-purchasing",
   "/settings/store": "settings-store",
   "/customers": "customers",
@@ -181,9 +213,13 @@ const TAB_TO_PATH: Record<ActiveTabId, string> = {
   home: "/home",
   "reports-sales": "/reports/sales",
   "reports-movement": "/reports/movement",
+  "reports-dashboard": "/reports/dashboard",
+  "reports-export": "/reports/export",
   products: "/products",
   "products-damaged": "/products/damaged",
   "products-purchasing": "/products/purchasing",
+  "products-stock-count": "/products/stock-count",
+  "products-claims": "/products/claims",
   customers: "/customers",
   "documents-quotation": "/documents/quotation",
   "documents-tax-invoice": "/documents/tax-invoice",
@@ -224,6 +260,8 @@ export function getMainMenuId(tabId: ActiveTabId): MainMenuId {
   if (tabId === "products") return "products"
   if (tabId === "products-damaged") return "products"
   if (tabId === "products-purchasing") return "products"
+  if (tabId === "products-stock-count") return "products"
+  if (tabId === "products-claims") return "products"
   if (tabId === "customers") return "customers"
   if (tabId === "settings-store") return "settings-store"
   if (tabId.startsWith("reports-")) return "reports"

@@ -8,6 +8,7 @@ import { loadProductCategories, loadProducts } from "@/data/products"
 import { loadStockMovements } from "@/data/stockMovements"
 import { loadCustomers } from "@/data/customers"
 import { loadDocumentStore } from "@/data/documents"
+import { loadPurchaseOrders } from "@/data/purchases"
 import { loadAccounts } from "@/lib/auth"
 
 const SESSION_STORAGE_KEY = "charoensap_current_user"
@@ -38,6 +39,7 @@ export function App() {
     void Promise.allSettled([
       loadProducts(), loadProductCategories(), loadStockMovements(),
       loadCustomers(), loadDocumentStore(), loadAccounts(),
+      loadPurchaseOrders(),
     ]).then(() => {
       if (active) window.dispatchEvent(new Event("backend-data-loaded"))
     })

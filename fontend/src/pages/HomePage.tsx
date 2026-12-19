@@ -28,6 +28,10 @@ import { DamagedGoodsPage } from "@/pages/products/DamagedGoodsPage"
 import { PurchasingPage } from "@/pages/products/PurchasingPage"
 import { MovementReportPage } from "@/pages/reports/MovementReportPage"
 import { SalesReportPage } from "@/pages/reports/SalesReportPage"
+import { BusinessDashboardPage } from "@/pages/reports/BusinessDashboardPage"
+import { BusinessReportsPage } from "@/pages/reports/BusinessReportsPage"
+import { StockCountPage } from "@/pages/products/StockCountPage"
+import { ClaimsPage } from "@/pages/products/ClaimsPage"
 import { StoreSettingsPage } from "@/pages/settings/StoreSettingsPage"
 
 const PAGE_BY_TAB: Record<
@@ -37,9 +41,13 @@ const PAGE_BY_TAB: Record<
   home: HomeOverviewPage,
   "reports-sales": SalesReportPage,
   "reports-movement": MovementReportPage,
+  "reports-dashboard": BusinessDashboardPage,
+  "reports-export": BusinessReportsPage,
   products: ProductsPage,
   "products-damaged": DamagedGoodsPage,
   "products-purchasing": PurchasingPage,
+  "products-stock-count": StockCountPage,
+  "products-claims": ClaimsPage,
   customers: CustomersPage,
   "documents-quotation": QuotationPage,
   "documents-tax-invoice": TaxInvoicePage,

@@ -119,12 +119,30 @@ export interface CreditNoteRecord {
   cancelReason?: string
 }
 
+export type ClaimStatus = "pending" | "submitted" | "resolved" | "rejected"
+
+export interface ClaimRecord {
+  id: string
+  claimNumber: string
+  supplierName: string
+  productId: string
+  sku: string
+  productName: string
+  quantity: number
+  issue: string
+  status: ClaimStatus
+  createdAt: string
+  updatedAt: string
+  note?: string
+}
+
 export interface DocumentStore {
   quotations: QuotationRecord[]
   deliveries: DeliveryRecord[]
   invoices: InvoiceRecord[]
   receipts: ReceiptRecord[]
   creditNotes: CreditNoteRecord[]
+  claims: ClaimRecord[]
 }
 
 export const DOCUMENT_STORAGE_KEY = "charoensap_documents_fontend_test"
@@ -137,7 +155,7 @@ export function createDocumentId() {
 export function getDocumentStore(): DocumentStore {
   try {
     const raw = window.localStorage.getItem(DOCUMENT_STORAGE_KEY)
-    if (!raw) return { quotations: [], deliveries: [], invoices: [], receipts: [], creditNotes: [] }
+    if (!raw) return { quotations: [], deliveries: [], invoices: [], receipts: [], creditNotes: [], claims: [] }
     const parsed = JSON.parse(raw) as Partial<DocumentStore>
     return {
       quotations: Array.isArray(parsed.quotations) ? parsed.quotations : [],
@@ -145,9 +163,10 @@ export function getDocumentStore(): DocumentStore {
       invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
       receipts: Array.isArray(parsed.receipts) ? parsed.receipts : [],
       creditNotes: Array.isArray(parsed.creditNotes) ? parsed.creditNotes : [],
+      claims: Array.isArray(parsed.claims) ? parsed.claims : [],
     }
   } catch {
-    return { quotations: [], deliveries: [], invoices: [], receipts: [], creditNotes: [] }
+    return { quotations: [], deliveries: [], invoices: [], receipts: [], creditNotes: [], claims: [] }
   }
 }
 
@@ -165,7 +184,15 @@ export function saveDocumentStore(store: DocumentStore) {
 
 export async function loadDocumentStore(): Promise<DocumentStore> {
   const { api } = await import("@/data/api")
-  const remote = await api<DocumentStore>("/document-store")
+  const raw = await api<Partial<DocumentStore>>("/document-store")
+  const remote: DocumentStore = {
+    quotations: Array.isArray(raw.quotations) ? raw.quotations : [],
+    deliveries: Array.isArray(raw.deliveries) ? raw.deliveries : [],
+    invoices: Array.isArray(raw.invoices) ? raw.invoices : [],
+    receipts: Array.isArray(raw.receipts) ? raw.receipts : [],
+    creditNotes: Array.isArray(raw.creditNotes) ? raw.creditNotes : [],
+    claims: Array.isArray(raw.claims) ? raw.claims : [],
+  }
   const hasRecords = Object.values(remote).some((records) => Array.isArray(records) && records.length > 0)
   if (!hasRecords) {
     const cached = getDocumentStore()

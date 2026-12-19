@@ -1,4 +1,4 @@
-export type StockMovementType = "inbound" | "sale" | "damaged" | "adjustment_out"
+export type StockMovementType = "inbound" | "sale" | "damaged" | "adjustment_in" | "adjustment_out"
 
 export interface StockMovement {
   id: string
@@ -47,4 +47,12 @@ export async function loadStockMovements(): Promise<StockMovement[]> {
   const movements = await api<StockMovement[]>("/stock-movements")
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(movements))
   return movements
+}
+
+export async function submitStockCount(actor: string, note: string, items: Array<{ productId: string; countedStock: number }>) {
+  const { api } = await import("@/data/api")
+  return api<unknown>("/stock-counts", {
+    method: "POST",
+    body: JSON.stringify({ actor, note, items }),
+  })
 }

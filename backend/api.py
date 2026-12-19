@@ -49,6 +49,17 @@ class MovementIn(BaseModel):
     actor: str = "admin"
 
 
+class StockCountItemIn(BaseModel):
+    productId: str
+    countedStock: float = Field(ge=0)
+
+
+class StockCountIn(BaseModel):
+    actor: str = "admin"
+    note: str = Field(default="ตรวจนับสต็อก", min_length=1, max_length=500)
+    items: list[StockCountItemIn] = Field(min_length=1)
+
+
 class PurchaseItemIn(BaseModel):
     productId: str
     quantity: float = Field(gt=0)
@@ -172,13 +183,14 @@ def save_categories(payload: CategoriesIn, session: SessionDep):
 def list_movements(session: SessionDep):
     rows = session.execute(text("""
         SELECT m.movement_id,m.product_id,m.movement_type,m.quantity,m.occurred_at,m.reference_type,
-               m.note,m.sku_snapshot,m.product_name_snapshot,m.unit_snapshot
-        FROM stock_movements m ORDER BY m.occurred_at DESC,m.movement_id DESC
+               m.note,m.sku_snapshot,m.product_name_snapshot,m.unit_snapshot,e.username actor_name
+        FROM stock_movements m LEFT JOIN employees e ON e.employee_id=m.created_by
+        ORDER BY m.occurred_at DESC,m.movement_id DESC
     """)).mappings()
-    type_map = {"inbound": "inbound", "sale": "sale", "damaged": "damaged", "adjustment_out": "adjustment_out"}
+    type_map = {"inbound": "inbound", "sale": "sale", "return_in": "inbound", "adjustment_in": "adjustment_in", "damaged": "damaged", "adjustment_out": "adjustment_out"}
     return [dict(id=str(r["movement_id"]), productId=str(r["product_id"]), sku=r["sku_snapshot"],
                  productName=r["product_name_snapshot"], unit=r["unit_snapshot"], quantity=float(r["quantity"]),
-                 type=type_map[r["movement_type"]], source=r["note"] or r["reference_type"], actor="system",
+                 type=type_map[r["movement_type"]], source=r["note"] or r["reference_type"], actor=r["actor_name"] or "system",
                  at=r["occurred_at"].isoformat()) for r in rows if r["movement_type"] in type_map]
 
 
@@ -283,6 +295,48 @@ def create_movement(data: MovementIn, session: SessionDep):
          "sku": product["sku"], "name": product["product_name"], "unit": product["unit_name"], "note": data.source})
     session.commit()
     return {"status": "ok"}
+
+
+@router.post("/stock-counts")
+def submit_stock_count(data: StockCountIn, session: SessionDep):
+    """Apply a physical stock count and write its stock ledger entries atomically."""
+    try:
+        employee_id = ensure_employee(session, data.actor)
+        seen: set[str] = set()
+        for item in data.items:
+            if item.productId in seen:
+                raise HTTPException(400, "A product can only appear once in a stock count")
+            seen.add(item.productId)
+            if not item.productId.isdigit():
+                raise HTTPException(400, "Invalid product id")
+            product = session.execute(text("""
+                SELECT product_id,sku,product_name,unit_name,stock_on_hand
+                FROM products WHERE product_id=:id AND is_active=1 FOR UPDATE
+            """), {"id": item.productId}).mappings().first()
+            if not product:
+                raise HTTPException(404, f"Product {item.productId} not found")
+            variance = item.countedStock - float(product["stock_on_hand"])
+            if abs(variance) < 0.0005:
+                continue
+            movement_type = "adjustment_in" if variance > 0 else "adjustment_out"
+            quantity = abs(variance)
+            session.execute(text("UPDATE products SET stock_on_hand=:stock WHERE product_id=:id"),
+                            {"stock": item.countedStock, "id": product["product_id"]})
+            session.execute(text("""
+                INSERT INTO stock_movements(product_id,movement_type,quantity,reference_type,
+                    sku_snapshot,product_name_snapshot,unit_snapshot,note,created_by)
+                VALUES(:id,:type,:qty,'adjustment',:sku,:name,:unit,:note,:actor)
+            """), {"id": product["product_id"], "type": movement_type, "qty": quantity,
+                  "sku": product["sku"], "name": product["product_name"], "unit": product["unit_name"],
+                  "note": data.note.strip(), "actor": employee_id})
+        session.commit()
+    except HTTPException:
+        session.rollback()
+        raise
+    except Exception:
+        session.rollback()
+        raise
+    return product_rows(session)
 
 
 def password_digest(password: str, salt: str | None = None) -> str:
