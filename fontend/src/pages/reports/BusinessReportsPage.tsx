@@ -29,7 +29,7 @@ export function BusinessReportsPage({ user }: { user: UserAccount }) {
         amount += Math.max(0, line.quantity - returned - deliveryReturn) * line.unitPrice
       }
     }
-    return [year + 543, amount] as const
+    return [year + 543, amount]
   })
   const exportCsv = (kind: string) => {
     if (kind === "sales") return downloadExcelCsv("report-sales-3-years", [["ปี พ.ศ.", "ยอดขายสุทธิ (บาท)"], ...sales])
