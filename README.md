@@ -1,29 +1,34 @@
 ﻿# Charoensap Flow
 
-## Run the project for local review
+## วิธีรันโปรเจกต์สำหรับตรวจงานในเครื่อง
 
-1. Copy `.env.example` to `.env` in the project root. The example contains development-only credentials for a local Docker setup.
-2. From this folder, run:
+1. คัดลอกไฟล์ `.env.example` เป็น `.env` ไว้ที่โฟลเดอร์หลักของโปรเจกต์ ตัวอย่างนี้ใช้รหัสผ่านสำหรับการพัฒนาและรัน Docker ในเครื่องเท่านั้น
+2. เปิด terminal ที่โฟลเดอร์โปรเจกต์ แล้วรันคำสั่ง:
 
    ```sh
    docker compose up --build
    ```
 
-3. Open `http://localhost:3000`.
+3. เปิดเว็บที่ `http://localhost:3000`
 
-The frontend is served by Nginx, which forwards `/api` requests to FastAPI.
-FastAPI connects to MySQL over the Compose network. On first start, MySQL
-initializes its schema from `backend/database/schema.sql`; data persists in the
-`mysql_data` volume.
+Nginx ให้บริการหน้าเว็บและส่งคำขอ `/api` ไปยัง FastAPI ส่วน FastAPI เชื่อมต่อกับ MySQL ผ่าน Docker Compose network เมื่อเริ่มระบบครั้งแรก MySQL จะสร้างโครงสร้างฐานข้อมูลจาก `backend/database/schema.sql` ข้อมูลจะคงอยู่ใน Docker volume ชื่อ `mysql_data`
 
-Useful endpoints:
+### ลิงก์สำหรับตรวจระบบ
 
-- App: `http://localhost:3000`
+- หน้าเว็บ: `http://localhost:3000`
 - API docs: `http://localhost:8000/docs`
-- API/database health: `http://localhost:8000/api/health`
+- สถานะ API และฐานข้อมูล: `http://localhost:8000/api/health`
 
-To stop the services while keeping database data, run `docker compose down`.
-To remove the database volume as well, run `docker compose down -v`.
+หยุดระบบโดยเก็บข้อมูลฐานข้อมูลไว้:
 
-The `.env` file is intentionally not committed. `.env.example` is safe to share
-and contains local development credentials only; replace them before deployment.
+```sh
+docker compose down
+```
+
+ลบระบบพร้อมข้อมูลฐานข้อมูลใน volume:
+
+```sh
+docker compose down -v
+```
+
+ไฟล์ `.env` จริงไม่ถูกเก็บใน GitHub เพื่อป้องกันการเผยแพร่รหัสผ่าน ส่วน `.env.example` สามารถแชร์ได้และมีค่าตัวอย่างสำหรับรันในเครื่อง หากนำระบบไป deploy ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน
