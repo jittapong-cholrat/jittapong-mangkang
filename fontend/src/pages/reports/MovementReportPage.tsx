@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ArrowLeftRight, Download } from "lucide-react"
 
 import { TabSectionLayout } from "@/components/layout/TabSectionLayout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getProducts } from "@/data/products"
-import { getStockMovements } from "@/data/stockMovements"
+import { getProducts, loadProducts, type ProductItem } from "@/data/products"
+import { getStockMovements, loadStockMovements, type StockMovement } from "@/data/stockMovements"
 import { downloadExcelCsv } from "@/lib/excelExport"
 import { Button } from "@/components/ui/button"
 import type { UserAccount } from "@/lib/auth"
@@ -20,8 +20,20 @@ const thisMonth = () => {
 
 export function MovementReportPage({ user }: MovementReportPageProps) {
   const [month, setMonth] = useState(thisMonth)
-  const products = getProducts()
-  const movements = getStockMovements()
+  const [products, setProducts] = useState<ProductItem[]>(getProducts)
+  const [movements, setMovements] = useState<StockMovement[]>(getStockMovements)
+
+  useEffect(() => {
+    let active = true
+    void Promise.all([loadProducts(), loadStockMovements()])
+      .then(([freshProducts, freshMovements]) => {
+        if (!active) return
+        setProducts(freshProducts)
+        setMovements(freshMovements)
+      })
+      .catch((error: unknown) => console.error("Unable to refresh movement report", error))
+    return () => { active = false }
+  }, [])
   const monthly = useMemo(() => {
     const totals = new Map<string, { inbound: number; sale: number; damaged: number; adjustmentIn: number; adjustmentOut: number }>()
     for (const movement of movements) {

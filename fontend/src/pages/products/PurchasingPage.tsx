@@ -14,6 +14,7 @@ import {
   type PurchaseOrder,
   type PurchaseOrderItem,
 } from "@/data/purchases"
+import { loadStockMovements } from "@/data/stockMovements"
 import { downloadExcelCsv } from "@/lib/excelExport"
 import { notifySuccess } from "@/lib/toast"
 import type { UserAccount } from "@/lib/auth"
@@ -135,7 +136,7 @@ export function PurchasingPage({ user }: PurchasingPageProps) {
     }
     setOrders((current) => current.map((order) => order.id === nextOrder.id ? nextOrder : order))
     try {
-      const [freshProducts, freshOrders] = await Promise.all([loadProducts(), loadPurchaseOrders()])
+      const [freshProducts, freshOrders] = await Promise.all([loadProducts(), loadPurchaseOrders(), loadStockMovements()])
       setProducts(freshProducts)
       setOrders(freshOrders)
     } catch (error) { console.error("Unable to refresh inventory after receipt", error) }
