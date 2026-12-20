@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   addAudit,
+  calculateReturnCreditAmount,
   createDocumentId,
   type CreditNoteRecord,
   issueDeliveryNumber,
@@ -454,15 +455,20 @@ export function DeliveryNotePage({ user }: DeliveryNotePageProps) {
       const returned = creditReturnQuantities[product.id] ?? 0
       return returned ? { ...product, stock: product.stock + returned } : product
     })
+    const invoice = store.invoices.find((item) => item.id === returningCreditNote.invoiceId)
+    const actualAmount = invoice
+      ? calculateReturnCreditAmount(invoice, creditReturnQuantities).total
+      : returningCreditNote.amount
     const nextNote = {
       ...returningCreditNote,
+      amount: actualAmount,
       returnConfirmedAt: new Date().toISOString(),
       returnedQuantities: { ...creditReturnQuantities },
       history: addAudit(
         returningCreditNote.history,
         user,
-        "คลังยืนยันจำนวนสินค้ารับคืนจาก CN; คืนสต็อกตามจริง",
-        JSON.stringify(creditReturnQuantities)
+        "คลังยืนยันจำนวนสินค้ารับคืนจาก CN; ปรับยอด CN ตามจำนวนจริงและคืนสต็อก",
+        `จำนวนคืน ${JSON.stringify(creditReturnQuantities)}; ยอด CN ฿${actualAmount.toFixed(2)}`
       ),
     }
     setProducts(updatedProducts)

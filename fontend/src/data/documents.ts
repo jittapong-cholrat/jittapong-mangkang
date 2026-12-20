@@ -301,6 +301,18 @@ export function getCreditNoteTotal(store: DocumentStore, invoiceId: string) {
     .reduce((total, note) => total + note.amount, 0)
 }
 
+export function calculateReturnCreditAmount(
+  invoice: InvoiceRecord,
+  quantities: Record<string, number>
+) {
+  const subtotal = invoice.items.reduce(
+    (sum, item) => sum + item.unitPrice * (quantities[item.productId] ?? 0),
+    0
+  )
+  const tax = Math.round(subtotal * invoice.taxRate * 100) / 100
+  return { subtotal, tax, total: subtotal + tax }
+}
+
 export function getInvoiceBalance(store: DocumentStore, invoice: InvoiceRecord) {
   if (invoice.cancelledAt) return 0
   return Math.max(

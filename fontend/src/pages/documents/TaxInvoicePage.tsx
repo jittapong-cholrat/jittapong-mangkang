@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   addAudit,
+  calculateReturnCreditAmount,
   getCreditNoteTotal,
   getInvoiceBalance,
   getInvoiceStatus,
@@ -38,6 +39,10 @@ export function TaxInvoicePage({ user }: TaxInvoicePageProps) {
   const [returnItems, setReturnItems] = useState<Record<string, number>>({})
   const [creditError, setCreditError] = useState("")
   const canIssue = user.role === "account"
+  const creditInvoice = store.invoices.find((invoice) => invoice.id === creditInvoiceId)
+  const returnCredit = creditInvoice
+    ? calculateReturnCreditAmount(creditInvoice, returnItems)
+    : { subtotal: 0, tax: 0, total: 0 }
 
   const availableDeliveries = store.deliveries.filter(
     (delivery) =>
@@ -108,7 +113,11 @@ export function TaxInvoicePage({ user }: TaxInvoicePageProps) {
     if (!canIssue || !creditInvoiceId) return
     const invoice = store.invoices.find((item) => item.id === creditInvoiceId)
     if (!invoice || invoice.cancelledAt) return
-    const amount = Number(creditAmount)
+    if (creditReason === "return" && !Object.values(returnItems).some((quantity) => quantity > 0)) {
+      setCreditError("ระบุจำนวนสินค้าที่ขอคืนอย่างน้อยหนึ่งรายการ")
+      return
+    }
+    const amount = creditReason === "return" ? returnCredit.total : Number(creditAmount)
     const maximum = Math.max(0, invoice.total - getCreditNoteTotal(store, invoice.id))
     if (!Number.isFinite(amount) || amount <= 0 || amount > maximum) {
       setCreditError(`ยอดใบลดหนี้ต้องมากกว่า 0 และไม่เกิน ฿${maximum.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`)
@@ -130,8 +139,14 @@ export function TaxInvoicePage({ user }: TaxInvoicePageProps) {
       setCreditError("ระบุจำนวนสินค้าที่ขอคืนอย่างน้อยหนึ่งรายการ")
       return
     }
-    if (requestedReturns.some((item) => item.quantity > (invoice.items.find((line) => line.productId === item.productId)?.quantity ?? 0))) {
-      setCreditError("จำนวนคืนต้องไม่เกินจำนวนในใบแจ้งหนี้")
+    if (requestedReturns.some((item) => !Number.isInteger(item.quantity) || item.quantity > Math.max(0,
+      (invoice.items.find((line) => line.productId === item.productId)?.quantity ?? 0) -
+      store.creditNotes.filter((note) => note.invoiceId === invoice.id && note.status === "issued" && note.reason === "return")
+        .reduce((sum, note) => sum + (note.returnConfirmedAt
+          ? note.returnedQuantities?.[item.productId] ?? 0
+          : note.returnItems.find((returned) => returned.productId === item.productId)?.quantity ?? 0), 0)
+    ))) {
+      setCreditError("จำนวนคืนต้องเป็นจำนวนเต็มและไม่เกินยอดที่ยังไม่เคลมในใบแจ้งหนี้")
       return
     }
     const note: CreditNoteRecord = {
@@ -274,7 +289,7 @@ export function TaxInvoicePage({ user }: TaxInvoicePageProps) {
         </section>
       </div>}
 
-      {creditInvoiceId && canIssue && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreditInvoiceId(null) }}><section role="dialog" aria-modal="true" aria-labelledby="credit-note-title" className="my-auto w-full max-w-xl rounded-2xl border border-amber-500/25 bg-[#0a0a0c] p-4 sm:p-6"><h2 id="credit-note-title" className="text-lg font-semibold text-amber-100">ออกใบลดหนี้ (CN)</h2><p className="mb-4 mt-1 text-xs text-neutral-400">ยอดใบลดหนี้รวมของ INV ต้องไม่เกินยอด INV</p><div className="space-y-4"><label className="block text-sm text-neutral-300">เหตุผล<select value={creditReason} onChange={(event) => setCreditReason(event.target.value as CreditNoteReason)} className="mt-1 h-11 w-full rounded-lg border border-amber-500/20 bg-[#070709] px-3 text-neutral-100"><option value="return">คืนสินค้า</option><option value="discount">ส่วนลด</option><option value="wrong_price">ราคาผิด</option><option value="other">อื่น ๆ</option></select></label>{creditReason === "return" && <div className="space-y-2 rounded-lg border border-amber-500/10 p-3"><p className="text-xs text-neutral-400">ระบุจำนวนที่ขอคืน; สต็อกจะคืนเมื่อคลังยืนยันรับของจริง</p>{store.invoices.find((invoice) => invoice.id === creditInvoiceId)?.items.map((item) => <label key={item.productId} className="grid grid-cols-1 gap-2 text-sm text-neutral-200 sm:grid-cols-[1fr_100px] sm:items-center">{item.name} (ไม่เกิน {item.quantity})<Input type="number" min="0" max={item.quantity} step="1" value={returnItems[item.productId] ?? 0} onChange={(event) => setReturnItems((current) => ({ ...current, [item.productId]: Number(event.target.value) }))} /></label>)}</div>}<label className="block text-sm text-neutral-300">ยอดใบลดหนี้<Input required type="number" min="0.01" step="0.01" value={creditAmount} onChange={(event) => setCreditAmount(event.target.value)} className="mt-1" /></label><label className="block text-sm text-neutral-300">รายละเอียด{creditReason === "other" ? " *" : " (ถ้ามี)"}<textarea rows={2} value={creditDetails} onChange={(event) => setCreditDetails(event.target.value)} className="mt-1 w-full rounded-lg border border-amber-500/20 bg-[#070709] px-3 py-2 text-neutral-100" /></label>{creditError && <p role="alert" className="text-sm text-rose-300">{creditError}</p>}<div className="flex justify-end gap-2 border-t border-amber-500/10 pt-4"><Button variant="outline" onClick={() => setCreditInvoiceId(null)}>ยกเลิก</Button><Button variant="gold" onClick={issueCreditNote}>ออก CN</Button></div></div></section></div>}
+      {creditInvoiceId && canIssue && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreditInvoiceId(null) }}><section role="dialog" aria-modal="true" aria-labelledby="credit-note-title" className="my-auto w-full max-w-xl rounded-2xl border border-amber-500/25 bg-[#0a0a0c] p-4 sm:p-6"><h2 id="credit-note-title" className="text-lg font-semibold text-amber-100">ออกใบลดหนี้ (CN)</h2><p className="mb-4 mt-1 text-xs text-neutral-400">ยอดใบลดหนี้รวมของ INV ต้องไม่เกินยอด INV</p><div className="space-y-4"><label className="block text-sm text-neutral-300">เหตุผล<select value={creditReason} onChange={(event) => { setCreditReason(event.target.value as CreditNoteReason); setCreditError("") }} className="mt-1 h-11 w-full rounded-lg border border-amber-500/20 bg-[#070709] px-3 text-neutral-100"><option value="return">คืนสินค้า</option><option value="discount">ส่วนลด</option><option value="wrong_price">ราคาผิด</option><option value="other">อื่น ๆ</option></select></label>{creditReason === "return" && <div className="space-y-2 rounded-lg border border-amber-500/10 p-3"><p className="text-xs text-neutral-400">เลือกจำนวนคืน ระบบคำนวณยอดจากราคาตาม INV พร้อม VAT; คลังจะปรับยอดอีกครั้งตามจำนวนที่รับคืนจริง</p>{creditInvoice?.items.map((item) => <label key={item.productId} className="grid grid-cols-1 gap-2 text-sm text-neutral-200 sm:grid-cols-[1fr_100px] sm:items-center">{item.name} (ไม่เกิน {item.quantity})<Input type="number" min="0" max={item.quantity} step="1" value={returnItems[item.productId] ?? 0} onChange={(event) => { setReturnItems((current) => ({ ...current, [item.productId]: Number(event.target.value) })); setCreditError("") }} /></label>)}</div>}{creditReason === "return" && <div className="rounded-lg bg-[#111115] p-3 text-sm text-neutral-300"><p>มูลค่าสินค้า: ฿{returnCredit.subtotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</p><p>VAT {((creditInvoice?.taxRate ?? 0) * 100).toLocaleString("th-TH")}%: ฿{returnCredit.tax.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</p></div>}<label className="block text-sm text-neutral-300">ยอดใบลดหนี้<Input required type="number" min="0.01" step="0.01" readOnly={creditReason === "return"} value={creditReason === "return" ? returnCredit.total.toFixed(2) : creditAmount} onChange={(event) => setCreditAmount(event.target.value)} className={`mt-1 ${creditReason === "return" ? "cursor-not-allowed opacity-80" : ""}`} /></label><label className="block text-sm text-neutral-300">รายละเอียด{creditReason === "other" ? " *" : " (ถ้ามี)"}<textarea rows={2} value={creditDetails} onChange={(event) => setCreditDetails(event.target.value)} className="mt-1 w-full rounded-lg border border-amber-500/20 bg-[#070709] px-3 py-2 text-neutral-100" /></label>{creditError && <p role="alert" className="text-sm text-rose-300">{creditError}</p>}<div className="flex justify-end gap-2 border-t border-amber-500/10 pt-4"><Button variant="outline" onClick={() => setCreditInvoiceId(null)}>ยกเลิก</Button><Button variant="gold" onClick={issueCreditNote}>ออก CN</Button></div></div></section></div>}
     </TabSectionLayout>
   )
 }
