@@ -51,7 +51,7 @@ class MovementIn(BaseModel):
 
 class StockCountItemIn(BaseModel):
     productId: str
-    countedStock: float = Field(ge=0)
+    countedStock: int = Field(ge=0)
 
 
 class StockCountIn(BaseModel):
