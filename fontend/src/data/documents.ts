@@ -69,6 +69,8 @@ export interface DeliveryRecord {
   cancelReason?: string
   stockAlert?: { message: string; actor: string; at: string }
   returnedQuantities?: Record<string, number>
+  requestedItems?: DocumentLine[]
+  backorderItems?: DocumentLine[]
 }
 
 export interface InvoiceRecord {
