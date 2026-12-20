@@ -350,25 +350,27 @@ export function DeliveryNotePage({ user }: DeliveryNotePageProps) {
     setConfirmingDelivery(null)
   }
 
-  const alertSeller = (delivery: DeliveryRecord) => {
-    if (!isWarehouse || delivery.status !== "awaiting_warehouse") return
-    const needsReorder = window.confirm(
-      "ต้องสั่งสินค้าเพิ่มหรือไม่? กดตกลง = ต้องสั่งเพิ่ม; กดยกเลิก = สต็อกในคลังไม่พอ/กรณีอื่น"
-    )
-    const details = window.prompt("ระบุรายละเอียดที่ต้องแจ้งเซลล์")?.trim()
-    if (!details) return
-    const message = `${needsReorder ? "ต้องสั่งสินค้าเพิ่ม" : "สต็อกในคลังไม่พอ/รายการไม่ตรง"}: ${details}`
-    const nextDelivery = {
-      ...delivery,
-      stockAlert: { message, actor: user.username, at: new Date().toISOString() },
-      history: addAudit(delivery.history, user, "แจ้งเซลล์เรื่องสินค้าไม่ครบ/ไม่ตรง", message),
-    }
+  const notifySellerOfDeliveryPlan = () => {
+    const delivery = confirmingDelivery
+    if (!isWarehouse || !delivery || delivery.status !== "awaiting_warehouse") return
+    const canShip = delivery.items.flatMap((item) => {
+      const quantity = shipQuantities[item.productId] ?? 0
+      return quantity > 0 ? [`${item.name} ${quantity} ${item.unit}`] : []
+    })
+    const backorder = delivery.items.flatMap((item) => {
+      const quantity = item.quantity - (shipQuantities[item.productId] ?? 0)
+      return quantity > 0 ? [`${item.name} ${quantity} ${item.unit}`] : []
+    })
+    const message = `แผนส่งรอบนี้: ${canShip.join(", ") || "ยังส่งไม่ได้"} · ค้างส่ง: ${backorder.join(", ") || "ไม่มี"}`
     persist({
       ...store,
-      deliveries: store.deliveries.map((item) =>
-        item.id === delivery.id ? nextDelivery : item
-      ),
+      deliveries: store.deliveries.map((item) => item.id === delivery.id ? {
+        ...delivery,
+        stockAlert: { message, actor: user.username, at: new Date().toISOString() },
+        history: addAudit(delivery.history, user, "แจ้งเซลล์เรื่องจำนวนส่งได้และยอดค้างส่ง", message),
+      } : item),
     })
+    setConfirmingDelivery(null)
   }
 
   const openReturnConfirmation = (delivery: DeliveryRecord) => {
@@ -524,10 +526,7 @@ export function DeliveryNotePage({ user }: DeliveryNotePageProps) {
                     {isSeller && delivery.sellerUsername === user.username && delivery.status === "draft" && <button type="button" onClick={() => openEditDraft(delivery)} className="text-xs text-amber-200 underline">แก้ไขร่าง</button>}
                     {isSeller && delivery.sellerUsername === user.username && ["draft", "awaiting_warehouse"].includes(delivery.status) && <button type="button" onClick={() => cancelBeforeDelivery(delivery)} className="text-xs text-rose-300 underline">ยกเลิก</button>}
                     {isSeller && delivery.sellerUsername === user.username && delivery.status === "delivered" && <button type="button" onClick={() => requestReturn(delivery)} className="text-xs text-rose-300 underline">ขอยกเลิก/รับคืน</button>}
-                    {isWarehouse && delivery.status === "awaiting_warehouse" && <>
-                      <button type="button" onClick={() => alertSeller(delivery)} className="text-xs text-amber-200 underline">แจ้งเซลล์</button>
-                      <button type="button" onClick={() => openDeliveryConfirmation(delivery)} className="text-xs text-emerald-300 underline">เลือกจำนวนและยืนยันส่ง</button>
-                    </>}
+                    {isWarehouse && delivery.status === "awaiting_warehouse" && <button type="button" onClick={() => openDeliveryConfirmation(delivery)} className="text-xs text-amber-200 underline">แจ้งเซลล์ / เลือกจำนวนส่ง</button>}
                     {isWarehouse && delivery.status === "return_pending" && <button type="button" onClick={() => openReturnConfirmation(delivery)} className="text-xs text-amber-200 underline">ยืนยันจำนวนรับคืน</button>}
                     <button type="button" onClick={() => printDelivery(delivery)} className="inline-flex items-center gap-1 text-xs text-sky-300 underline"><Printer className="size-3.5" />PDF</button>
                     {!isSeller && !isWarehouse && <span className="text-xs text-neutral-500">ดูอย่างเดียว</span>}
@@ -574,7 +573,7 @@ export function DeliveryNotePage({ user }: DeliveryNotePageProps) {
             </div>
           })}</div>
           {shipError && <p role="alert" className="mt-3 text-sm text-rose-300">{shipError}</p>}
-          <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-amber-500/10 pt-4"><Button type="button" variant="outline" onClick={() => setConfirmingDelivery(null)}>กลับไปตรวจ</Button><Button type="button" variant="gold" onClick={confirmDelivered}>ยืนยันจำนวนส่งจริง</Button></div>
+          <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-amber-500/10 pt-4"><Button type="button" variant="outline" onClick={() => setConfirmingDelivery(null)}>กลับไปตรวจ</Button><Button type="button" variant="outline" onClick={notifySellerOfDeliveryPlan}>แจ้งแผนนี้ให้เซลล์</Button><Button type="button" variant="gold" onClick={confirmDelivered}>ยืนยันจำนวนส่งจริง</Button></div>
         </section>
       </div>}
 
