@@ -1,4 +1,5 @@
-export type StockMovementType = "inbound" | "sale" | "damaged" | "adjustment_in" | "adjustment_out"
+export type StockMovementType = "inbound" | "return_in" | "sale" | "damaged" | "adjustment_in" | "adjustment_out"
+export type StockMovementReferenceType = "opening_balance" | "manual" | "delivery" | "credit_note" | "purchase" | "adjustment"
 
 export interface StockMovement {
   id: string
@@ -10,6 +11,7 @@ export interface StockMovement {
   type: StockMovementType
   source: string
   actor: string
+  referenceType?: StockMovementReferenceType
   at: string
 }
 
@@ -38,7 +40,7 @@ export function recordStockMovement(
     // Leave stock operations usable if browser storage is unavailable.
   }
   void import("@/data/api").then(({ api }) => api("/stock-movements", {
-    method: "POST", body: JSON.stringify(movement),
+    method: "POST", body: JSON.stringify({ ...movement, referenceType: movement.referenceType ?? "manual" }),
   })).catch((error: unknown) => console.error("Unable to save stock movement to API", error))
 }
 

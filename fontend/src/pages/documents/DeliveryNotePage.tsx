@@ -419,7 +419,7 @@ export function DeliveryNotePage({ user }: DeliveryNotePageProps) {
     saveProducts(updatedProducts)
     for (const item of returningDelivery.items) {
       const quantity = returnQuantities[item.productId] ?? 0
-      if (quantity > 0) recordStockMovement({ productId: item.productId, sku: item.sku, productName: item.name, unit: item.unit, quantity, type: "inbound", source: `รับคืน ${returningDelivery.number ?? "DN"}`, actor: user.username })
+      if (quantity > 0) recordStockMovement({ productId: item.productId, sku: item.sku, productName: item.name, unit: item.unit, quantity, type: "return_in", referenceType: "delivery", source: `รับคืน ${returningDelivery.number ?? "DN"}`, actor: user.username })
     }
     persist({
       ...store,
@@ -475,7 +475,7 @@ export function DeliveryNotePage({ user }: DeliveryNotePageProps) {
     saveProducts(updatedProducts)
     for (const item of returningCreditNote.returnItems) {
       const quantity = creditReturnQuantities[item.productId] ?? 0
-      if (quantity > 0) recordStockMovement({ productId: item.productId, sku: products.find((product) => product.id === item.productId)?.sku ?? "", productName: item.name, unit: item.unit, quantity, type: "inbound", source: `รับคืน ${returningCreditNote.number}`, actor: user.username })
+      if (quantity > 0) recordStockMovement({ productId: item.productId, sku: products.find((product) => product.id === item.productId)?.sku ?? "", productName: item.name, unit: item.unit, quantity, type: "return_in", referenceType: "credit_note", source: `รับคืน ${returningCreditNote.number}`, actor: user.username })
     }
     persist({
       ...store,

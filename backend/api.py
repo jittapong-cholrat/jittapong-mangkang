@@ -44,9 +44,10 @@ class MovementIn(BaseModel):
     productId: str
     sku: str | None = None
     quantity: float = Field(gt=0)
-    type: Literal["inbound", "sale", "damaged", "adjustment_out"]
+    type: Literal["inbound", "return_in", "sale", "damaged", "adjustment_out"]
     source: str = "manual"
     actor: str = "admin"
+    referenceType: Literal["opening_balance", "manual", "delivery", "credit_note", "purchase", "adjustment"] = "manual"
 
 
 class StockCountItemIn(BaseModel):
@@ -187,11 +188,20 @@ def list_movements(session: SessionDep):
         FROM stock_movements m LEFT JOIN employees e ON e.employee_id=m.created_by
         ORDER BY m.occurred_at DESC,m.movement_id DESC
     """)).mappings()
-    type_map = {"inbound": "inbound", "sale": "sale", "return_in": "inbound", "adjustment_in": "adjustment_in", "damaged": "damaged", "adjustment_out": "adjustment_out"}
-    return [dict(id=str(r["movement_id"]), productId=str(r["product_id"]), sku=r["sku_snapshot"],
-                 productName=r["product_name_snapshot"], unit=r["unit_snapshot"], quantity=float(r["quantity"]),
-                 type=type_map[r["movement_type"]], source=r["note"] or r["reference_type"], actor=r["actor_name"] or "system",
-                 at=r["occurred_at"].isoformat()) for r in rows if r["movement_type"] in type_map]
+    type_map = {"inbound": "inbound", "return_in": "return_in", "sale": "sale", "adjustment_in": "adjustment_in", "damaged": "damaged", "adjustment_out": "adjustment_out"}
+    result = []
+    for r in rows:
+        movement_type = r["movement_type"]
+        note = r["note"] or ""
+        if movement_type == "inbound" and (note.startswith("รับคืน CN-") or note.startswith("รับคืน DN-")):
+            movement_type = "return_in"
+        if movement_type not in type_map:
+            continue
+        result.append(dict(id=str(r["movement_id"]), productId=str(r["product_id"]), sku=r["sku_snapshot"],
+                           productName=r["product_name_snapshot"], unit=r["unit_snapshot"], quantity=float(r["quantity"]),
+                           type=type_map[movement_type], source=note or r["reference_type"], actor=r["actor_name"] or "system",
+                           at=r["occurred_at"].isoformat()))
+    return result
 
 
 def ensure_employee(session, username: str) -> int:
@@ -288,7 +298,7 @@ def create_movement(data: MovementIn, session: SessionDep):
     if not product:
         raise HTTPException(404, "Product not found")
     movement_type = data.type
-    ref_type = "purchase" if data.type == "inbound" else "manual"
+    ref_type = data.referenceType
     session.execute(text("""INSERT INTO stock_movements(product_id,movement_type,quantity,reference_type,sku_snapshot,product_name_snapshot,unit_snapshot,note)
         VALUES(:id,:type,:qty,:ref,:sku,:name,:unit,:note)"""),
         {"id": data.productId, "type": movement_type, "qty": data.quantity, "ref": ref_type,

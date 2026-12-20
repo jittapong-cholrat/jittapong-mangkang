@@ -35,11 +35,12 @@ export function MovementReportPage({ user }: MovementReportPageProps) {
     return () => { active = false }
   }, [])
   const monthly = useMemo(() => {
-    const totals = new Map<string, { inbound: number; sale: number; damaged: number; adjustmentIn: number; adjustmentOut: number }>()
+    const totals = new Map<string, { inbound: number; returnIn: number; sale: number; damaged: number; adjustmentIn: number; adjustmentOut: number }>()
     for (const movement of movements) {
       if (movement.at.slice(0, 7) !== month) continue
-      const current = totals.get(movement.productId) ?? { inbound: 0, sale: 0, damaged: 0, adjustmentIn: 0, adjustmentOut: 0 }
+      const current = totals.get(movement.productId) ?? { inbound: 0, returnIn: 0, sale: 0, damaged: 0, adjustmentIn: 0, adjustmentOut: 0 }
       if (movement.type === "inbound") current.inbound += movement.quantity
+      if (movement.type === "return_in") current.returnIn += movement.quantity
       if (movement.type === "sale") current.sale += movement.quantity
       if (movement.type === "damaged") current.damaged += movement.quantity
       if (movement.type === "adjustment_in") current.adjustmentIn += movement.quantity
@@ -48,13 +49,13 @@ export function MovementReportPage({ user }: MovementReportPageProps) {
     }
     return products.map((product) => ({
       ...product,
-      ...(totals.get(product.id) ?? { inbound: 0, sale: 0, damaged: 0, adjustmentIn: 0, adjustmentOut: 0 }),
+      ...(totals.get(product.id) ?? { inbound: 0, returnIn: 0, sale: 0, damaged: 0, adjustmentIn: 0, adjustmentOut: 0 }),
     }))
   }, [month, movements, products])
   const exportExcel = () => downloadExcelCsv(`movement-${month}`, [
     ["รอบเดือน", month],
-    ["รหัสสินค้า", "สินค้า", "รับเข้า", "ขาย/จ่ายออก", "ชำรุด", "ปรับตรวจนับเข้า", "ปรับออกอื่น", "ออกทั้งหมด", "คงเหลือปัจจุบัน", "หน่วย"],
-    ...monthly.map((product) => [product.sku, product.name, product.inbound, product.sale, product.damaged, product.adjustmentIn, product.adjustmentOut, product.sale + product.damaged + product.adjustmentOut, product.stock, product.unit]),
+    ["รหัสสินค้า", "สินค้า", "รับเข้าจากจัดซื้อ", "รับคืนจาก CN/DN", "ขาย/จ่ายออก", "ชำรุด", "ปรับตรวจนับเข้า", "ปรับออกอื่น", "ออกทั้งหมด", "คงเหลือปัจจุบัน", "หน่วย"],
+    ...monthly.map((product) => [product.sku, product.name, product.inbound, product.returnIn, product.sale, product.damaged, product.adjustmentIn, product.adjustmentOut, product.sale + product.damaged + product.adjustmentOut, product.stock, product.unit]),
   ])
 
   return (
@@ -83,7 +84,7 @@ export function MovementReportPage({ user }: MovementReportPageProps) {
             <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-[#111115] text-left text-xs text-amber-200">
                 <tr>
-                  <th className="px-3 py-3">รหัสสินค้า</th><th className="px-3 py-3">สินค้า</th><th className="px-3 py-3 text-right">รับเข้า</th><th className="px-3 py-3 text-right">ขาย / จ่ายออก</th><th className="px-3 py-3 text-right">ชำรุด</th><th className="px-3 py-3 text-right">ปรับตรวจนับเข้า</th><th className="px-3 py-3 text-right">ปรับออกอื่น</th><th className="px-3 py-3 text-right">ออกทั้งหมด</th><th className="px-3 py-3 text-right">คงเหลือปัจจุบัน</th>
+                  <th className="px-3 py-3">รหัสสินค้า</th><th className="px-3 py-3">สินค้า</th><th className="px-3 py-3 text-right">รับเข้าจากจัดซื้อ</th><th className="px-3 py-3 text-right">รับคืนจาก CN/DN</th><th className="px-3 py-3 text-right">ขาย / จ่ายออก</th><th className="px-3 py-3 text-right">ชำรุด</th><th className="px-3 py-3 text-right">ปรับตรวจนับเข้า</th><th className="px-3 py-3 text-right">ปรับออกอื่น</th><th className="px-3 py-3 text-right">ออกทั้งหมด</th><th className="px-3 py-3 text-right">คงเหลือปัจจุบัน</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-amber-500/10">
@@ -92,6 +93,7 @@ export function MovementReportPage({ user }: MovementReportPageProps) {
                     <td className="whitespace-nowrap px-3 py-3 font-mono text-amber-300">{product.sku}</td>
                     <td className="px-3 py-3">{product.name}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{product.inbound} {product.unit}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{product.returnIn} {product.unit}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{product.sale} {product.unit}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{product.damaged} {product.unit}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{product.adjustmentIn} {product.unit}</td>
