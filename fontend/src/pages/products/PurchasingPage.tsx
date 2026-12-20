@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { ClipboardList, Download, PackageCheck, Plus, Trash2, Truck } from "lucide-react"
+import { ClipboardList, Download, PackageCheck, Plus, Search, Trash2, Truck, X } from "lucide-react"
 
 import { TabSectionLayout } from "@/components/layout/TabSectionLayout"
 import { Button } from "@/components/ui/button"
@@ -43,6 +43,7 @@ export function PurchasingPage({ user }: PurchasingPageProps) {
   const [receiveNote, setReceiveNote] = useState("")
   const [receiveError, setReceiveError] = useState("")
   const [reportMonth, setReportMonth] = useState(monthNow)
+  const [orderSearch, setOrderSearch] = useState("")
   const canManage = user.role === "stock" || user.role === "admin"
 
   useEffect(() => {
@@ -154,6 +155,17 @@ export function PurchasingPage({ user }: PurchasingPageProps) {
   const statusText: Record<PurchaseOrder["status"], string> = {
     ordered: "สั่งแล้ว / รอรับ", partially_received: "รับบางส่วน", received: "รับครบแล้ว", cancelled: "ยกเลิก",
   }
+  const visibleOrders = useMemo(() => {
+    const query = orderSearch.trim().toLocaleLowerCase("th-TH")
+    if (!query) return orders
+    return orders.filter((order) => [
+      order.number,
+      order.supplierName,
+      order.status,
+      statusText[order.status],
+      ...order.items.flatMap((item) => [item.sku, item.name, item.quantity > item.receivedQuantity ? "ค้างรับ" : "รับครบ"]),
+    ].some((value) => value.toLocaleLowerCase("th-TH").includes(query)))
+  }, [orders, orderSearch, statusText])
 
   return <TabSectionLayout parentLabel="สินค้า" title="สั่งซื้อและรับสินค้า" description="บันทึกใบสั่งซื้อ รับของเข้าสต็อก และตรวจสอบประวัติการสั่งซื้อ/รับของ" icon={Truck} user={user}>
     <div className="mb-4 flex flex-wrap gap-2">
@@ -187,9 +199,9 @@ export function PurchasingPage({ user }: PurchasingPageProps) {
 
       <Card className="gold-border-gradient gap-4 border-0 bg-[#0a0a0c] py-5">
         <CardHeader className="px-5 pt-0"><CardTitle className="text-base text-amber-100">รายการใบสั่งซื้อ</CardTitle><CardDescription className="text-xs text-neutral-400">บันทึกรับของได้หลายครั้งจนกว่าจะครบจำนวนสั่ง</CardDescription></CardHeader>
-        <CardContent className="px-5"><div className="overflow-x-auto rounded-xl border border-amber-500/15"><table className="w-full min-w-[820px] text-left text-sm">
+         <CardContent className="px-5"><label className="relative mb-3 block"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500" /><Input type="search" value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="ค้นหาเลขที่ PO, ผู้ขาย, SKU, สินค้า หรือสถานะ" aria-label="ค้นหารายการใบสั่งซื้อ" className="pl-9 pr-10" />{orderSearch && <button type="button" onClick={() => setOrderSearch("")} aria-label="ล้างคำค้นหาใบสั่งซื้อ" className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 hover:text-neutral-100"><X className="size-4" /></button>}</label><p className="mb-2 text-xs text-neutral-500">แสดง {visibleOrders.length} จาก {orders.length} ใบสั่งซื้อ</p><div className="overflow-x-auto rounded-xl border border-amber-500/15"><table className="w-full min-w-[820px] text-left text-sm">
           <thead className="bg-[#111115] text-xs text-amber-200"><tr><th className="px-3 py-3">เลขที่ PO / วันที่</th><th className="px-3 py-3">ผู้ขาย</th><th className="px-3 py-3">รายการ</th><th className="px-3 py-3">สถานะ</th><th className="px-3 py-3 text-right">มูลค่า</th><th className="px-3 py-3">การทำงาน</th></tr></thead>
-          <tbody className="divide-y divide-amber-500/10">{orders.length ? orders.map((order) => <tr key={order.id} className="text-neutral-200 align-top"><td className="whitespace-nowrap px-3 py-3"><span className="font-mono text-amber-300">{order.number}</span><br /><span className="text-xs text-neutral-500">{new Date(order.orderedAt).toLocaleDateString("th-TH")}</span></td><td className="px-3 py-3">{order.supplierName}</td><td className="px-3 py-3">{order.items.map((item) => <div key={item.id} className="mb-1">{item.sku} · {item.name}<div className="text-xs text-neutral-500">สั่ง {item.quantity} / รับ {item.receivedQuantity} {item.unit}</div></div>)}</td><td className="px-3 py-3">{statusText[order.status]}</td><td className="whitespace-nowrap px-3 py-3 text-right">{money(order.items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0))}</td><td className="px-3 py-3">{canManage && order.status !== "received" && order.status !== "cancelled" ? <Button type="button" size="sm" variant="outline" onClick={() => openReceive(order)}><PackageCheck className="size-4" />รับของ</Button> : <span className="text-xs text-neutral-500">—</span>}</td></tr>) : <tr><td colSpan={6} className="px-3 py-10 text-center text-neutral-500">ยังไม่มีใบสั่งซื้อ</td></tr>}</tbody>
+           <tbody className="divide-y divide-amber-500/10">{visibleOrders.length ? visibleOrders.map((order) => <tr key={order.id} className="text-neutral-200 align-top"><td className="whitespace-nowrap px-3 py-3"><span className="font-mono text-amber-300">{order.number}</span><br /><span className="text-xs text-neutral-500">{new Date(order.orderedAt).toLocaleDateString("th-TH")}</span></td><td className="px-3 py-3">{order.supplierName}</td><td className="px-3 py-3">{order.items.map((item) => <div key={item.id} className="mb-1">{item.sku} · {item.name}<div className="text-xs text-neutral-500">สั่ง {item.quantity} / รับ {item.receivedQuantity} {item.unit}</div></div>)}</td><td className="px-3 py-3">{statusText[order.status]}</td><td className="whitespace-nowrap px-3 py-3 text-right">{money(order.items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0))}</td><td className="px-3 py-3">{canManage && order.status !== "received" && order.status !== "cancelled" ? <Button type="button" size="sm" variant="outline" onClick={() => openReceive(order)}><PackageCheck className="size-4" />รับของ</Button> : <span className="text-xs text-neutral-500">—</span>}</td></tr>) : <tr><td colSpan={6} className="px-3 py-10 text-center text-neutral-500">{orderSearch ? "ไม่พบใบสั่งซื้อที่ตรงกับคำค้นหา" : "ยังไม่มีใบสั่งซื้อ"}</td></tr>}</tbody>
         </table></div></CardContent>
       </Card>
     </div> : <div className="space-y-5">
